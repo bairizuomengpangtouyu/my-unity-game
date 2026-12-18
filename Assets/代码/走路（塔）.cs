@@ -1,15 +1,19 @@
 using JetBrains.Annotations;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using System.Linq;
+using static 挥刀控制;
 
 public class 走路塔 : 工具, I敌人
 {
     public bool 移动中 { get; set; } = false;
+    public bool 移动过 { get; set; } = false;
     public int 序号 { get; set; } = 0;
     public Transform 主角;
     public float 血量 { get; set; } = 100f;
     public Sprite 正常状态;
-    private SpriteRenderer 现状态;
+    private SpriteRenderer 原状态;
     public Sprite 准备状态;
     private BoxCollider2D 碰撞箱;
     private void Start()
@@ -17,21 +21,29 @@ public class 走路塔 : 工具, I敌人
         GameObject 主角对象 = GameObject.FindGameObjectWithTag("主角");
         主角 = 主角对象.transform;
         碰撞箱 = GetComponent<BoxCollider2D>();
-        现状态 = GetComponent<SpriteRenderer>();
+        原状态 = GetComponent<SpriteRenderer>();
         占位.占(占位.转换(transform.position));
-    }
-    private void Update()
-    {
-        if ((占位.移动者1 == 序号 || 占位.移动者2 == 序号) &&检测.阶段==1)
+        if (占位.移动者.Contains(序号))
         {
-            现状态.sprite = 准备状态;
+            原状态.sprite = 准备状态;
             transform.localScale = new Vector3(0.065f, 0.065f, 0);
             碰撞箱.size = new Vector2(15f, 15f);
         }
-        if (检测.阶段 == 2 && 现状态.sprite == 准备状态)
+    }
+    private void Update()
+    {
+        if (移动中 == true) { return; }
+        if (占位.移动者.Contains(序号) && 检测.开始移动 == false)
         {
+            原状态.sprite = 准备状态;
+            transform.localScale = new Vector3(0.065f, 0.065f, 0);
+            碰撞箱.size = new Vector2(15f, 15f);
+        }
+        if (原状态.sprite == 准备状态&&移动过==false&&检测.开始移动==true)
+        {
+            移动过 = true;
             碰撞箱.size = new Vector2(0.065f, 0.065f);
-            现状态.sprite = 正常状态;
+            原状态.sprite = 正常状态;
             transform.localScale = new Vector3(1.35f, 1.35f, 0);
             碰撞箱.size = new Vector2(0.7f, 0.7f);
             移动();
@@ -44,17 +56,13 @@ public class 走路塔 : 工具, I敌人
         {
             if (Mathf.RoundToInt(主角.position.x) == Mathf.RoundToInt(transform.position.x) && 占位.判断横(transform.position, new Vector3(主角.position.x, transform.position.y, 0), true))
             {
-                占位.去(占位.转换(transform.position));
-                Vector3 a = 主角.position;
+                Vector3 a = new Vector3(Mathf.Round(主角.position.x),Mathf.Round(主角.position.y),主角.position.z);
                 StartCoroutine(占位.移动(transform,a, gameObject));
-                占位.占(占位.转换(transform.position));
             }
             if (Mathf.RoundToInt(主角.position.y) == Mathf.RoundToInt(transform.position.y) && 占位.判断横(transform.position, new Vector3(transform.position.x, 主角.position.y, 0), false))
             {
-                占位.去(占位.转换(transform.position));
-                Vector3 a = 主角.position;
+                Vector3 a = new Vector3(Mathf.Round(主角.position.x), Mathf.Round(主角.position.y), 主角.position.z);
                 StartCoroutine(占位.移动(transform, a, gameObject));
-                占位.占(占位.转换(transform.position));
             }
         }
         else
@@ -63,19 +71,15 @@ public class 走路塔 : 工具, I敌人
             { 
                 if(!占位.是否存在(占位.转换(new Vector3(主角.position.x, transform.position.y, 0))) && 占位.判断横(transform.position, new Vector3(主角.position.x, transform.position.y, 0), true) && !占位.随机方向())
                 {
-                    占位.去(占位.转换(transform.position));
                     Vector3 c = transform.position;
-                    c.x = 主角.position.x;
+                    c.x = Mathf.Round(主角.position.x);
                     StartCoroutine(占位.移动(transform, c, gameObject));
-                    占位.占(占位.转换(c));
                 }
              else if (!占位.是否存在(占位.转换(new Vector3(transform.position.x, 主角.position.y, 0))) && 占位.判断横(transform.position, new Vector3(transform.position.x, 主角.position.y, 0), false) && 占位.随机方向())
                     {
-                        占位.去(占位.转换(transform.position));
                         Vector3 c = transform.position;
-                        c.y = 主角.position.y;
+                        c.y = Mathf.Round(主角.position.y);
                     StartCoroutine(占位.移动(transform, c, gameObject));
-                    占位.占(占位.转换(c));
                 }
                 }
             /*else
@@ -101,21 +105,12 @@ public class 走路塔 : 工具, I敌人
     }
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (other.CompareTag("主角"))
-        {
-            Time.timeScale = 0;
-            Debug.Log("游戏结束");  
-            占位.占位格.Clear();
-        }
-        if (other.CompareTag("子弹"))
-        {
-            血量 -= 50;
-            if(血量<=0) {
-                占位.去(占位.转换(transform.position));
-                Destroy(this.gameObject, 0);
-                检测.现存人数--;
-            }
-        }
+        //if (other.CompareTag("主角"))
+        //{
+        //    Time.timeScale = 0;
+        //    Debug.Log("游戏结束");  
+        //    占位.占位格.Clear();
+        //}
         if (other.CompareTag("刀"))
         {
             血量 -= 50;
@@ -123,7 +118,6 @@ public class 走路塔 : 工具, I敌人
             {
                 占位.去(占位.转换(transform.position));
                 Destroy(this.gameObject, 0);
-                检测.现存人数--;
             }
         }
     }

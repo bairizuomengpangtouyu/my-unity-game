@@ -2,7 +2,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
+#if UNITY_EDITOR
 using UnityEditor.TerrainTools;
+#endif
 using UnityEngine;
 using UnityEngine.UIElements;
 using static UnityEngine.GraphicsBuffer;
@@ -11,8 +13,7 @@ using Random = UnityEngine.Random;
 using Transform= UnityEngine.Transform;
 public static class 占位
 {
-    public static int 移动者1 = 0;
-    public static int 移动者2 = 0;
+    public static int[] 移动者;
     public static HashSet<Vector2Int> 占位格 = new();
     public static void 占(Vector2Int 占格)
     {
@@ -96,17 +97,25 @@ public static class 占位
     }
     public static IEnumerator 移动(Transform 棋子位置, Vector3 目标位置, GameObject 棋子)
     {
+        if (棋子位置 == null || 棋子 == null) yield break;
+        占位.去(占位.转换(棋子位置.position));
         棋子.TryGetComponent<I敌人>(out var 棋子数据);
         棋子数据.移动中 = true;
         int speed = 5;
         while (Vector3.Distance(棋子位置.position, 目标位置) > 0.01f)
         {
+            if (棋子位置 == null || 棋子 == null) yield break;
+            工具.播放闪身特效(目标位置);
             棋子位置.position = Vector3.MoveTowards(棋子位置.position, 目标位置, speed * Time.deltaTime);
             yield return null;
         }
-        if(Vector3.Distance(棋子位置.position, 目标位置) <= 0.01f)
+        if (棋子位置 == null) yield break;
+        棋子位置.position = new Vector3(Mathf.Round(棋子位置.position.x),Mathf.Round(棋子位置.position.y),棋子位置.position.z);
+        棋子数据.移动中 = false;
+            占位.占(占位.转换(棋子位置.position));
+        if (棋子.CompareTag("主角"))
         {
-            棋子数据.移动中 = false;
+            棋子数据.移动过 = false;
         }
     }
 }

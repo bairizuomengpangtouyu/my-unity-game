@@ -1,9 +1,28 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+#if UNITY_EDITOR
 using Unity.Tutorials.Editor;
+#endif
 using Unity.VisualScripting;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 public class 工具 : MonoBehaviour
 {
+    public static 工具 实例;
+    public  GameObject 闪身特效;   
+    public float 特效销毁时间 = 1f;
+    private static GameObject 特效Prefab缓存;
+    private static float 销毁时间缓存 = 1f;
+    private void Awake()
+    {
+        if (特效Prefab缓存 == null && 闪身特效 != null)
+        {
+            特效Prefab缓存 = 闪身特效;
+            销毁时间缓存 = 特效销毁时间;
+        }
+    }
     public static float 向量转角度(Vector2 原点位置,Vector2 目标位置)
     {
         Vector3 坐标朝向 = 目标位置 - 原点位置;
@@ -31,10 +50,26 @@ public class 工具 : MonoBehaviour
     {
         return Instantiate(对象, 坐标, Quaternion.identity); 
     }
+    public static void 播放闪身特效(Vector3 位置)
+    {
+        if (特效Prefab缓存 == null)
+        {
+            Debug.LogWarning("闪身特效 Prefab 没配置");
+            return;
+        }
+
+        GameObject 特效实例 = Instantiate(特效Prefab缓存, 位置, Quaternion.identity);
+        Object.Destroy(特效实例, 销毁时间缓存);
+    }
+    public IEnumerator 等待(float a)
+    {
+        yield return new WaitForSeconds(a);
+    }
 }
 public interface I敌人
 {
     float 血量 { get; set; }
     int 序号 { get; set; }
     bool 移动中 { get; set; }
+    bool 移动过 {  get; set; }
 }

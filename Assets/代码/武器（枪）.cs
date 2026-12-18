@@ -16,10 +16,7 @@ public class 武器枪 : MonoBehaviour
     {
         Vector3 鼠标位置 = Camera.main.ScreenToWorldPoint(Input.mousePosition);
         transform.rotation = Quaternion.Euler(0, 0, 向量转角度(transform.position, 鼠标位置));
-        if (检测.阶段==1)
-        {
             移动();
-        }
     }
     public void 移动()
     {

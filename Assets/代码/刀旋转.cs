@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class 挥刀控制 : MonoBehaviour
@@ -33,6 +34,41 @@ public class 挥刀控制 : MonoBehaviour
     public Vector3 出鞘位置偏移 = new Vector3(0.6f, 0.3f, 0);
     [Tooltip("出鞘后刀的旋转角度（相对跟随目标，180=倒过来）")]
     public float 持刀旋转角度 = 180f;
+    [Header("二段：前刺")]
+    public float 前刺角度 = 0f;
+    public float 前刺伸出距离 = 2f;
+    public float 前刺蓄力时长 = 0.15f;
+    public float 前刺刺出时长 = 0.2f;
+    public float 前刺收刀时长 = 0.20f;
+    public AnimationCurve 刺出曲线 = new AnimationCurve(
+    new Keyframe(0f, 0f, 4f, 0f), // 时间0，值0，出切线4（起步极快）
+    new Keyframe(1f, 1f, 0f, 0f)  // 时间1，值1，入切线0（到达时平滑停下）
+);
+
+    [Header("三段：上劈穿背")]
+    public float 三段起始角 = 180f;
+    public float 三段结束角 = 0f;
+    public float 三段挥刀时长 = 0.10f;
+    public float 三段收刀时长 = 0.20f;
+
+    [Header("曲线")]
+    public AnimationCurve 挥刀曲线 = AnimationCurve.EaseInOut(0, 0, 1, 1);
+
+    [Header("连击")]
+    public float 连击窗口 = 2f;
+
+    [Header("三段穿背")]
+    public float 搜索距离 = 1.5f;
+    public LayerMask 敌人层;
+    public int 三段伤害 = 15;
+
+    private Quaternion 待机旋转;
+    private bool 正在挥刀 = false;
+    private int 当前段数 = 1;
+    private float 上次攻击结束时间 = -999f;
+    private bool 等待下一段 = true;
+    private int 面向 = 1;
+    private bool 本次挥刀已命中 = false;
 
     // 当前状态
     public enum 状态
@@ -61,6 +97,15 @@ public class 挥刀控制 : MonoBehaviour
 
     void Update()
     {
+        if (Input.GetKeyDown(KeyCode.R))
+        {
+            尝试攻击();
+        }
+        if (当前段数 > 0 && 当前段数 < 3 &&
+            Time.time > 上次攻击结束时间 + 连击窗口 + 0.3f)
+        {
+            当前段数 = 1;
+        }
         if (刀在鞘中)
         {
             对齐入鞘位置();
@@ -77,41 +122,265 @@ public class 挥刀控制 : MonoBehaviour
         {
             跟随鼠标瞄准();
         }
-        if (当前状态 == 状态.空闲 && Input.GetKeyDown(攻击按键))
+        if (Input.GetKeyDown(入鞘按键))
         {
-            if (刀在鞘中)
+            StartCoroutine(入鞘流程());
+        }
+    }
+    private void Awake()
+    {
+        transform.localRotation = Quaternion.identity;
+        transform.localPosition = Vector3.zero;
+
+        if (刺出曲线 == null || 刺出曲线.length == 0)
+        {
+            刺出曲线 = new AnimationCurve(
+                new Keyframe(0f, 0f, 4f, 0f),
+                new Keyframe(1f, 1f, 0f, 0f)
+            );
+        }
+    }
+    private void 尝试攻击()
+    {
+        Debug.Log("尝试攻击");
+        if (正在挥刀) 
             {
-                StartCoroutine(出鞘并攻击());
+            Debug.Log("return");
+            return; 
+
+        }
+
+        if (等待下一段)
+        {
+            if (当前段数 == 1)
+            {
+                Debug.Log("一段挥出");
+                本次挥刀已命中 = false;
+                StartCoroutine(执行一段());
             }
+            else if (当前段数 == 2)
+            {
+                Debug.Log("二段挥出");
+                本次挥刀已命中 = false;
+                StartCoroutine(执行二段());
+            }
+            else if (当前段数 == 3)
+            {
+                Debug.Log("三段挥出");
+                本次挥刀已命中 = false;
+                StartCoroutine(执行三段());
+            }
+        }
+    }
+    private IEnumerator 执行一段()
+    {
+        等待下一段 = false;
+        if (当前状态 == 状态.空闲)
+        {
+            if (刀在鞘中) yield return StartCoroutine(出鞘并攻击()); 
             else
             {
                 StartCoroutine(挥刀流程());
             }
         }
-        else if (Input.GetKeyDown(入鞘按键))
+        等待下一段 = true;
+        上次攻击结束时间 = Time.time;
+    }
+    private IEnumerator 执行二段()
+    {
+        等待下一段 = false;
+
+        yield return 播放前刺();
+
+        等待下一段 = true;
+        上次攻击结束时间 = Time.time;
+    }
+    private IEnumerator 执行三段()
+    {
+        等待下一段 = false;
+
+        bool 穿背成功 = 尝试穿背();
+
+        if (穿背成功)
         {
-            StartCoroutine(入鞘流程());
+            yield return 播放挥刀(3);
+        }
+        else
+        {
+            yield return 播放挥刀(3);
         }
     }
-    void 计算持刀位姿(out Vector3 目标位置, out Quaternion 目标旋转)
+    private bool 尝试穿背()
     {
-        if (持刀跟随目标 == null)
+        if (持刀跟随目标 == null) return false;
+
+        Vector3 主角位置 = 持刀跟随目标.position;
+
+        Vector3 鼠标坐标 = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+        鼠标坐标.z = 0;
+
+        Vector3 方向 = (鼠标坐标 - 主角位置).normalized;
+        方向.z = 0;
+
+        Vector3 搜索中心 = 主角位置 + 方向 * (搜索距离 * 0.5f);
+        Collider2D[] 命中 = Physics2D.OverlapCircleAll(搜索中心, 搜索距离 * 0.6f, 敌人层);
+
+        GameObject 目标 = null;
+        float 最近距离 = float.MaxValue;
+
+        foreach (var 碰撞体 in 命中)
         {
-            目标位置 = transform.position;
-            目标旋转 = transform.rotation;
-            return;
+            Vector3 到敌人 = (碰撞体.transform.position - 主角位置).normalized;
+            float 点积 = Vector3.Dot(方向, 到敌人);
+
+            if (点积 > 0.5f)
+            {
+                float 距离 = Vector3.Distance(主角位置, 碰撞体.transform.position);
+                if (距离 < 最近距离)
+                {
+                    最近距离 = 距离;
+                    目标 = 碰撞体.gameObject;
+                }
+            }
         }
 
-        // 以主角的 Z 轴旋转为基准
-        float 主角角度 = 持刀跟随目标.eulerAngles.z;
-        目标旋转 = Quaternion.Euler(0, 0, 主角角度 + 持刀旋转角度);
+        if (目标 == null) return false;
 
-        // 刀柄的目标世界坐标 = 主角位置 + 按主角角度旋转后的偏移
-        Vector3 世界偏移 = Quaternion.Euler(0, 0, 主角角度) * 持刀位置偏移;
-        Vector3 刀柄目标世界坐标 = 持刀跟随目标.position + 世界偏移;
+        Vector3 敌人位置 = 目标.transform.position;
+        Vector3 背后方向 = (敌人位置 - 主角位置).normalized;
+        Vector3 背后位置 = 敌人位置 + 背后方向 * 1f;
 
-        // 反推 transform 位置，让刀柄落在目标坐标上
-        目标位置 = 刀柄目标世界坐标 - 目标旋转 * 刀柄偏移;
+        Vector2Int 背后格子 = 占位.转换(背后位置);
+        if (占位.是否存在(背后格子)) return false;
+
+        Vector2Int 当前格子 = 占位.转换(持刀跟随目标.position);
+
+        占位.去(当前格子);
+        持刀跟随目标.position = 背后位置;
+        占位.占(背后格子);
+
+        面向 = 背后方向.x > 0 ? -1 : 1;
+        持刀跟随目标.localScale = new Vector3(面向, 1, 1);
+
+        工具.播放闪身特效(背后位置);
+
+        return true;
+    }
+    private IEnumerator 播放挥刀(int 段数, System.Action 命中回调 = null)
+    {
+        if (正在挥刀) yield break;
+        正在挥刀 = true;
+
+        float 起始, 结束, 挥刀时长, 收刀时长;
+                起始 = 三段起始角; 结束 = 三段结束角;
+                挥刀时长 = 三段挥刀时长; 收刀时长 = 三段收刀时长;
+
+        // 1. 抬刀
+        transform.localRotation = Quaternion.Euler(0, 0, 起始);
+        yield return new WaitForSeconds(0.03f);
+
+        // 2. 挥刀
+        float 计时 = 0f;
+        bool 已回调 = false;
+
+        while (计时 < 挥刀时长)
+        {
+            计时 += Time.deltaTime;
+            float t = 挥刀曲线.Evaluate(计时 / 挥刀时长);
+            float 角度 = Mathf.Lerp(起始, 结束, t);
+            transform.localRotation = Quaternion.Euler(0, 0, 角度);
+
+            if (!已回调 && t > 0.4f)
+            {
+                已回调 = true;
+                命中回调?.Invoke();
+            }
+
+            yield return null;
+        }
+
+        transform.localRotation = Quaternion.Euler(0, 0, 结束);
+        正在挥刀 = false;
+    }
+
+    private IEnumerator 播放前刺(System.Action 命中回调 = null)
+    {
+        if (正在挥刀) yield break;
+        正在挥刀 = true;
+
+        Vector3 刀初始位置 = transform.localPosition;
+
+        // ===== 1. 计算刺出方向（带零向量保护）=====
+        Vector3 鼠标坐标 = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+        鼠标坐标.z = 0;
+
+        Vector3 差值 = 鼠标坐标 - 持刀跟随目标.position;
+        差值.z = 0;
+
+        Vector3 刺出方向;
+        if (float.IsNaN(差值.x) || float.IsNaN(差值.y) || 差值.magnitude < 0.1f)
+        {
+            float 默认方向 = 持刀跟随目标.localScale.x >= 0 ? 1 : -1;
+            刺出方向 = new Vector3(默认方向, 0, 0);
+        }
+        else
+        {
+            刺出方向 = 差值.normalized;
+        }
+        // ===== 2. 计算前刺旋转角度 =====
+        float 鼠标角度 = Mathf.Atan2(刺出方向.y, 刺出方向.x) * Mathf.Rad2Deg;
+        if (float.IsNaN(鼠标角度)) 鼠标角度 = 前刺角度;  // 兜底
+        Quaternion 前刺旋转 = Quaternion.Euler(0, 0, 鼠标角度-90f);
+
+        // ===== 3. 安全时长（防止除以0）=====
+        float 蓄力时长 = Mathf.Max(0.01f, 前刺蓄力时长);
+        float 刺出时长 = Mathf.Max(0.01f, 前刺刺出时长);
+        float 收刀时长 = Mathf.Max(0.01f, 前刺收刀时长);
+
+        Quaternion 起始旋转 = transform.localRotation;
+        Vector3 蓄力位置 = 刀初始位置 - 刺出方向 * 0.3f;
+        Vector3 刺出位置 = 刀初始位置 + 刺出方向 * 前刺伸出距离;
+
+        // ===== 4. 蓄力 =====
+        float 计时 = 0f;
+        while (计时 < 蓄力时长)
+        {
+            计时 += Time.deltaTime;
+            float t = Mathf.SmoothStep(0, 1, Mathf.Clamp01(计时 / 蓄力时长));
+
+            transform.localPosition = Vector3.Lerp(刀初始位置, 蓄力位置, t);
+            transform.localRotation = Quaternion.Lerp(起始旋转, 前刺旋转, t);
+
+            yield return null;
+        }
+
+        transform.localPosition = 蓄力位置;
+        transform.localRotation = 前刺旋转;
+
+        // ===== 5. 刺出 =====
+        计时 = 0f;
+        攻击碰撞.enabled = true;
+        while (计时 < 刺出时长)
+        {
+            计时 += Time.deltaTime;
+
+            // 曲线保护：曲线为空就用线性
+            float t;
+            if (刺出曲线 == null || 刺出曲线.length == 0)
+            {
+                t = Mathf.Clamp01(计时 / 刺出时长);
+            }
+            else
+            {
+                t = 刺出曲线.Evaluate(Mathf.Clamp01(计时 / 刺出时长));
+                if (float.IsNaN(t)) t = Mathf.Clamp01(计时 / 刺出时长);
+            }
+            transform.localPosition = Vector3.Lerp(蓄力位置, 刺出位置, t);
+
+            yield return null;
+        }
+        攻击碰撞.enabled = false;
+        正在挥刀 = false;
     }
     void 对齐入鞘位置()
     {
@@ -236,15 +505,11 @@ public class 挥刀控制 : MonoBehaviour
         攻击碰撞.enabled = true;
         float 挥出目标偏移 = 挥刀角度 / 2f;
         yield return StartCoroutine(动态旋转协程(挥出目标偏移, 挥出时间, false));
-
-        // 阶段3：回正
-        当前状态 = 状态.回正中;
         攻击碰撞.enabled = false;
-        yield return StartCoroutine(动态回正协程(回正时间));
+        //yield return StartCoroutine(动态回正协程(回正时间));
 
         // 回正结束后立刻回到空闲状态，无缝衔接鼠标跟随
         当前状态 = 状态.空闲;
-        yield return new WaitForSeconds(3f);
     }
     IEnumerator 入鞘流程()
     {
@@ -349,5 +614,17 @@ public class 挥刀控制 : MonoBehaviour
         Vector3 世界刀柄 = transform.TransformPoint(刀柄偏移);
         Gizmos.DrawWireSphere(世界刀柄, 0.1f);
         Gizmos.DrawLine(transform.position, 世界刀柄);
+    }
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (本次挥刀已命中) return;
+        if (other.CompareTag("棋子"))
+        {
+            if (当前段数 == 1)
+                当前段数 = 2;
+            else if (当前段数 == 2)
+                当前段数 = 1;
+            本次挥刀已命中 = true;
+        }
     }
 }

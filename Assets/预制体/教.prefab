@@ -11,8 +11,8 @@ GameObject:
   - component: {fileID: 697417790130412575}
   - component: {fileID: 4657597229877695092}
   - component: {fileID: 951268271284261614}
-  - component: {fileID: 4315804750517523255}
   - component: {fileID: 7170812631391166052}
+  - component: {fileID: 4315804750517523255}
   m_Layer: 6
   m_Name: "\u6559"
   m_TagString: "\u68CB\u5B50"
@@ -141,6 +141,23 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.72444224, y: 0.7188587}
   m_EdgeRadius: 0
+--- !u!114 &7170812631391166052
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8118035202556066008}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05d31801e609be14bad060084151bf3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: "Assembly-CSharp::\u8D70\u8DEF\u6559"
+  "\u95EA\u8EAB\u7279\u6548": {fileID: 2386723949649198909, guid: 72cb817c41fb104498b37918e175f34b, type: 3}
+  "\u7279\u6548\u9500\u6BC1\u65F6\u95F4": 1
+  "\u4E3B\u89D2": {fileID: 0}
+  "\u51C6\u5907\u72B6\u6001": {fileID: 142407369504483094, guid: 477f8d2d8bbf4ed4c9f3f180d33b356b, type: 3}
+  "\u6B63\u5E38\u72B6\u6001": {fileID: 4304888440147814580, guid: 90dd2c4d79cc7304685334ddf5836cf7, type: 3}
 --- !u!50 &4315804750517523255
 Rigidbody2D:
   serializedVersion: 5
@@ -168,18 +185,3 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 0
---- !u!114 &7170812631391166052
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8118035202556066008}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 05d31801e609be14bad060084151bf3c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: "Assembly-CSharp::\u8D70\u8DEF\u6559"
-  "\u4E3B\u89D2": {fileID: 0}
-  "\u51C6\u5907\u72B6\u6001": {fileID: 142407369504483094, guid: 477f8d2d8bbf4ed4c9f3f180d33b356b, type: 3}
-  "\u6B63\u5E38\u72B6\u6001": {fileID: 4304888440147814580, guid: 90dd2c4d79cc7304685334ddf5836cf7, type: 3}

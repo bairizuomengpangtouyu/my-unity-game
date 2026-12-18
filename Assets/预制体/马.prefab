@@ -10,8 +10,8 @@ GameObject:
   m_Component:
   - component: {fileID: 510495201808816939}
   - component: {fileID: 5222860994376850440}
-  - component: {fileID: 2560781616665881673}
   - component: {fileID: 212472191341700383}
+  - component: {fileID: 2560781616665881673}
   - component: {fileID: 9169149913730563278}
   m_Layer: 6
   m_Name: "\u9A6C"
@@ -95,21 +95,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!114 &2560781616665881673
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6955934307817580616}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: df874008c0c447249a4af57df80b6a07, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: "Assembly-CSharp::\u8D70\u8DEF"
-  "\u4E3B\u89D2": {fileID: 0}
-  "\u51C6\u5907\u72B6\u6001": {fileID: -2838747959560180107, guid: 42efd10fe0c34814281d94b5ec39c8fd, type: 3}
-  "\u6B63\u5E38\u72B6\u6001": {fileID: -9150494475725886257, guid: 10df2fa484c4fe8499cc3a36a5c87328, type: 3}
 --- !u!61 &212472191341700383
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -156,6 +141,23 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.7047503, y: 0.6881613}
   m_EdgeRadius: 0
+--- !u!114 &2560781616665881673
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6955934307817580616}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df874008c0c447249a4af57df80b6a07, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: "Assembly-CSharp::\u8D70\u8DEF"
+  "\u95EA\u8EAB\u7279\u6548": {fileID: 2386723949649198909, guid: 72cb817c41fb104498b37918e175f34b, type: 3}
+  "\u7279\u6548\u9500\u6BC1\u65F6\u95F4": 1
+  "\u4E3B\u89D2": {fileID: 0}
+  "\u51C6\u5907\u72B6\u6001": {fileID: -2838747959560180107, guid: 42efd10fe0c34814281d94b5ec39c8fd, type: 3}
+  "\u6B63\u5E38\u72B6\u6001": {fileID: -9150494475725886257, guid: 10df2fa484c4fe8499cc3a36a5c87328, type: 3}
 --- !u!50 &9169149913730563278
 Rigidbody2D:
   serializedVersion: 5

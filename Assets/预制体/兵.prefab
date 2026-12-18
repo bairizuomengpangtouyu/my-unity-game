@@ -180,6 +180,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f501827adca005943abd5b50d1579cf1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: "Assembly-CSharp::\u8D70\u8DEF\u5175"
+  "\u95EA\u8EAB\u7279\u6548": {fileID: 2386723949649198909, guid: 72cb817c41fb104498b37918e175f34b, type: 3}
+  "\u7279\u6548\u9500\u6BC1\u65F6\u95F4": 1
   "\u4E3B\u89D2": {fileID: 0}
   "\u51C6\u5907\u72B6\u6001": {fileID: -4585557930284823274, guid: e26dfb7306275a642bc88da7e743fb33, type: 3}
   "\u6B63\u5E38\u72B6\u6001": {fileID: -6854134175315175512, guid: 26a3680cde3e63b4d8d30d8686dd56d9, type: 3}
